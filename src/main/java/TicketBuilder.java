@@ -21,10 +21,34 @@ public class TicketBuilder implements PrintCommand{
         this.escpos = escpos;
     }
 
-    public void buildTicket (String[] args) throws IOException {
+    private enum StyleFlag {
+        URGENT("u") {
+
+            public void apply() {
+
+            }
+        },
+        HIGH("h") {
+            @Override
+            public void apply() {
+
+            }
+        };
+
+        StyleFlag(String code) {}
+
+        // Lookup by code
+        public static StyleFlag fromCode(String code) {
+
+        }
+
+        public abstract void apply();
+    }
+
+    public void buildTicket (String style, String message) throws IOException {
         this.commands = new ArrayList<>();
 
-        this.commands.add(() -> escpos.writeLF("Hell yeah!"));
+        this.commands.add(() -> escpos.writeLF("TODO NEXT: allow for user input"));
         this.commands.add(() -> escpos.feed(5));
         addTimestamp();
         this.commands.add(escpos::close);
