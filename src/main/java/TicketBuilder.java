@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class TicketBuilder implements PrintCommand{
     private List<PrintCommand> commands;
@@ -21,31 +23,7 @@ public class TicketBuilder implements PrintCommand{
         this.escpos = escpos;
     }
 
-    private enum StyleFlag {
-        URGENT("u") {
-
-            public void apply() {
-
-            }
-        },
-        HIGH("h") {
-            @Override
-            public void apply() {
-
-            }
-        };
-
-        StyleFlag(String code) {}
-
-        // Lookup by code
-        public static StyleFlag fromCode(String code) {
-
-        }
-
-        public abstract void apply();
-    }
-
-    public void buildTicket (String style, String message) throws IOException {
+    public void buildTicket (String style, String message, String dueDate) throws IOException {
         this.commands = new ArrayList<>();
 
         this.commands.add(() -> escpos.writeLF("TODO NEXT: allow for user input"));
@@ -68,6 +46,120 @@ public class TicketBuilder implements PrintCommand{
     public void execute() throws IOException {
         for (PrintCommand command : commands) {
             command.execute();
+        }
+    }
+
+    private enum StyleFlag {
+        URGENCY(0) {
+            @Override
+            public void apply() {
+                Style style = new Style();
+                style.setColorMode(Style.ColorMode.WhiteOnBlack);
+                style.setFontSize(Style.FontSize._3, Style.FontSize._3);
+            }
+
+            @Override
+            protected void registerCodes() {
+                for (Urgency level : Urgency.values()) {
+                    StyleFlag.CODE_MAP.put(level.code, this);
+                }
+            }
+        },
+        DIFFICULTY(1) {
+            @Override
+            public void apply() {
+
+            }
+
+            @Override
+            protected void registerCodes() {
+                for (Difficulty level : Difficulty.values()) {
+                    StyleFlag.CODE_MAP.put(level.code, this);
+                }
+            }
+        };
+
+        private final int order;
+        private static final Map<String, StyleFlag> CODE_MAP = new HashMap<>();
+
+        StyleFlag(int order) {
+            this.order = order;
+        }
+
+        static {
+            for (StyleFlag flag : values()) {
+                flag.registerCodes();
+            }
+        }
+
+        // Lookup by code
+        public static StyleFlag fromCode(String code) {
+            StyleFlag flag = CODE_MAP.get(code);
+            if (flag == null)  throw new IllegalArgumentException("Unknown code: " + code);{
+                return flag;
+            }
+        }
+
+        public abstract void apply();
+        protected abstract void registerCodes();
+    }
+
+    private enum Urgency {
+        URGENT("u"),
+        HIGH("h"),
+        NORMAL("n"),
+        LOW("l");
+
+        private final String code;
+        private static final Map<String, Urgency> CODE_MAP;
+
+        Urgency(String code) {
+            this.code = code;
+        }
+
+        static {
+            CODE_MAP = new HashMap<>();
+            for (Urgency level : values()) {
+                CODE_MAP.put(level.code, level);
+            }
+        }
+
+        // Lookup by code
+        public static Urgency fromCode(String code) {
+            Urgency level = CODE_MAP.get(code);
+            if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);{
+                return level;
+            }
+        }
+    }
+
+    private enum Difficulty {
+        COMPLEX("c"),
+        DIFFICULT("d"),
+        STANDARD("s"),
+        EASY("e"),
+        UNKNOWN("k");
+
+        private final String code;
+        private static final Map<String, Difficulty> CODE_MAP;
+
+        Difficulty(String code) {
+            this.code = code;
+        }
+
+        static {
+            CODE_MAP = new HashMap<>();
+            for (Difficulty level : values()) {
+                CODE_MAP.put(level.code, level);
+            }
+        }
+
+        // Lookup by code
+        public static Difficulty fromCode(String code) {
+            Difficulty level = CODE_MAP.get(code);
+            if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);{
+                return level;
+            }
         }
     }
 }

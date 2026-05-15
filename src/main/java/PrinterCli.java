@@ -19,7 +19,7 @@ public class PrinterCli implements Runnable {
             Validator validator = new Validator();
             PrinterConnector connector = new PrinterConnector();
             TicketBuilder builder = new TicketBuilder(connector.getEscpos());
-            builder.buildTicket(style, message);
+            builder.buildTicket(style, message, dueDate);
             Printer printer = new Printer();
             printer.print(builder);
         } catch (IOException e) {
