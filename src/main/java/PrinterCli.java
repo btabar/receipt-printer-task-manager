@@ -2,6 +2,7 @@ import picocli.CommandLine.Option;
 
 import java.io.IOException;
 
+// Picocli command — defines CLI options and orchestrates the print workflow when invoked
 public class PrinterCli implements Runnable {
 
     @Option(names = {"-s", "--style"}, description = "Style of the ticket to be printed")
@@ -13,6 +14,7 @@ public class PrinterCli implements Runnable {
     @Option(names = {"-d", "--due"}, description = "When the ticket is due")
     private String dueDate;
 
+    // Wires together the connector, builder, and printer to execute a full print job
     @Override
     public void run() {
         try {

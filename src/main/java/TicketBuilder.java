@@ -15,6 +15,7 @@ public class TicketBuilder implements PrintCommand{
 
     private final EscPos escpos;
 
+    // Returns the list of queued print commands
     public List<PrintCommand> getCommands() {
         return commands;
     }
@@ -23,6 +24,7 @@ public class TicketBuilder implements PrintCommand{
         this.escpos = escpos;
     }
 
+    // Parses the style string into flags, applies each flag's ESC/POS commands, then appends the message and timestamp
     public void buildTicket (String style, String message, String dueDate) throws IOException {
         this.commands = new ArrayList<>();
 
@@ -39,6 +41,7 @@ public class TicketBuilder implements PrintCommand{
         this.commands.add(escpos::close);
     }
 
+    // Appends a right-aligned timestamp and cuts the paper at the end of the ticket
     private void addTimestamp() throws IOException {
         LocalDateTime currentTime = LocalDateTime.now();
         DateTimeFormatter formatedTime = DateTimeFormatter.ofPattern("MM-dd-yyyy hh:mm:ss a");
@@ -49,6 +52,7 @@ public class TicketBuilder implements PrintCommand{
         this.commands.add(() -> escpos.feed(4).cut(EscPos.CutMode.FULL));
     }
 
+    // Runs all queued print commands sequentially
     @Override
     public void execute() throws IOException {
         for (PrintCommand command : commands) {
@@ -56,7 +60,10 @@ public class TicketBuilder implements PrintCommand{
         }
     }
 
+    // Top-level style categories; each maps a group of single-char codes to an ESC/POS command block.
+    // The order field controls execution priority — lower order runs first regardless of input order.
     private enum StyleFlag {
+        // Handles urgency-level codes (u, h, n, l) — prints the level name in large inverted text
         URGENCY(0) {
             @Override
             public void apply(EscPos escpos, List<PrintCommand> commands, String code) throws IOException {
@@ -69,6 +76,7 @@ public class TicketBuilder implements PrintCommand{
                 commands.add(() -> escpos.feed(2));
             }
 
+            // Registers all Urgency codes into the shared CODE_MAP pointing to this flag
             @Override
             protected void registerCodes() {
                 for (Urgency level : Urgency.values()) {
@@ -76,6 +84,7 @@ public class TicketBuilder implements PrintCommand{
                 }
             }
         },
+        // Handles difficulty-level codes (c, d, s, e, k) — prints the level name in default style
         DIFFICULTY(1) {
             @Override
             public void apply(EscPos escpos, List<PrintCommand> commands, String code) throws IOException {
@@ -86,6 +95,7 @@ public class TicketBuilder implements PrintCommand{
                 commands.add(() -> escpos.feed(2));
             }
 
+            // Registers all Difficulty codes into the shared CODE_MAP pointing to this flag
             @Override
             protected void registerCodes() {
                 for (Difficulty level : Difficulty.values()) {
@@ -101,13 +111,14 @@ public class TicketBuilder implements PrintCommand{
             this.order = order;
         }
 
+        // Populates CODE_MAP at class load time by calling registerCodes() on each constant
         static {
             for (StyleFlag flag : values()) {
                 flag.registerCodes();
             }
         }
 
-        // Lookup by code
+        // Returns the StyleFlag for the given code string, or throws if unrecognized
         public static StyleFlag fromCode(String code) {
             StyleFlag flag = CODE_MAP.get(code);
             if (flag == null)  throw new IllegalArgumentException("Unknown code: " + code);
@@ -115,10 +126,14 @@ public class TicketBuilder implements PrintCommand{
             return flag;
         }
 
+        // Adds ESC/POS commands for this flag's style to the command list
         public abstract void apply(EscPos escpos, List<PrintCommand> commands, String code) throws IOException;
+
+        // Registers this flag's supported codes into the shared CODE_MAP
         protected abstract void registerCodes();
     }
 
+    // Urgency levels and their single-char input codes
     private enum Urgency {
         URGENT("u"),
         HIGH("h"),
@@ -139,7 +154,7 @@ public class TicketBuilder implements PrintCommand{
             }
         }
 
-        // Lookup by code
+        // Returns the Urgency level for the given code string, or throws if unrecognized
         public static Urgency fromCode(String code) {
             Urgency level = CODE_MAP.get(code);
             if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);
@@ -148,6 +163,7 @@ public class TicketBuilder implements PrintCommand{
         }
     }
 
+    // Difficulty levels and their single-char input codes
     private enum Difficulty {
         COMPLEX("c"),
         DIFFICULT("d"),
@@ -169,7 +185,7 @@ public class TicketBuilder implements PrintCommand{
             }
         }
 
-        // Lookup by code
+        // Returns the Difficulty level for the given code string, or throws if unrecognized
         public static Difficulty fromCode(String code) {
             Difficulty level = CODE_MAP.get(code);
             if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);
