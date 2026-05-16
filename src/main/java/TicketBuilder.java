@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 public class TicketBuilder implements PrintCommand{
-    private List<PrintCommand> commands;
+    private List<PrintCommand> commands = new ArrayList<>();
 
     private final EscPos escpos;
 
@@ -26,6 +26,13 @@ public class TicketBuilder implements PrintCommand{
     public void buildTicket (String style, String message, String dueDate) throws IOException {
         this.commands = new ArrayList<>();
 
+        String[] codeArray = style.split("");
+
+        for (String code : codeArray) {
+            StyleFlag flag = StyleFlag.fromCode(code);
+            flag.apply(escpos, commands, code);
+            commands.add(() -> escpos.setStyle(new Style())); // reset style
+        }
         this.commands.add(() -> escpos.writeLF("TODO NEXT: allow for user input"));
         this.commands.add(() -> escpos.feed(5));
         addTimestamp();
@@ -52,10 +59,14 @@ public class TicketBuilder implements PrintCommand{
     private enum StyleFlag {
         URGENCY(0) {
             @Override
-            public void apply() {
+            public void apply(EscPos escpos, List<PrintCommand> commands, String code) throws IOException {
                 Style style = new Style();
+                Urgency level = Urgency.fromCode(code);
                 style.setColorMode(Style.ColorMode.WhiteOnBlack);
                 style.setFontSize(Style.FontSize._3, Style.FontSize._3);
+                commands.add (() -> escpos.setStyle(style));
+                commands.add(() -> escpos.writeLF(level.name()));
+                commands.add(() -> escpos.feed(2));
             }
 
             @Override
@@ -67,8 +78,12 @@ public class TicketBuilder implements PrintCommand{
         },
         DIFFICULTY(1) {
             @Override
-            public void apply() {
-
+            public void apply(EscPos escpos, List<PrintCommand> commands, String code) throws IOException {
+                Style style = new Style();
+                Difficulty level = Difficulty.fromCode(code);
+                commands.add (() -> escpos.setStyle(style));
+                commands.add(() -> escpos.writeLF(level.name()));
+                commands.add(() -> escpos.feed(2));
             }
 
             @Override
@@ -95,12 +110,12 @@ public class TicketBuilder implements PrintCommand{
         // Lookup by code
         public static StyleFlag fromCode(String code) {
             StyleFlag flag = CODE_MAP.get(code);
-            if (flag == null)  throw new IllegalArgumentException("Unknown code: " + code);{
-                return flag;
-            }
+            if (flag == null)  throw new IllegalArgumentException("Unknown code: " + code);
+
+            return flag;
         }
 
-        public abstract void apply();
+        public abstract void apply(EscPos escpos, List<PrintCommand> commands, String code) throws IOException;
         protected abstract void registerCodes();
     }
 
@@ -127,9 +142,9 @@ public class TicketBuilder implements PrintCommand{
         // Lookup by code
         public static Urgency fromCode(String code) {
             Urgency level = CODE_MAP.get(code);
-            if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);{
-                return level;
-            }
+            if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);
+
+            return level;
         }
     }
 
@@ -157,9 +172,9 @@ public class TicketBuilder implements PrintCommand{
         // Lookup by code
         public static Difficulty fromCode(String code) {
             Difficulty level = CODE_MAP.get(code);
-            if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);{
-                return level;
-            }
+            if (level == null)  throw new IllegalArgumentException("Unknown code: " + code);
+
+            return level;
         }
     }
 }

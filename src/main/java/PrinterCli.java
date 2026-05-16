@@ -11,7 +11,7 @@ public class PrinterCli implements Runnable {
     private String message;
 
     @Option(names = {"-d", "--due"}, description = "When the ticket is due")
-    private boolean dueDate;
+    private String dueDate;
 
     @Override
     public void run() {
