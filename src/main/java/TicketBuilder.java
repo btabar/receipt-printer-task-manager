@@ -5,10 +5,8 @@ import com.github.anastaciocintra.escpos.Style;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import org.apache.commons.text.WordUtils;
 
 public class TicketBuilder implements PrintCommand{
     private List<PrintCommand> commands = new ArrayList<>();
@@ -28,12 +26,19 @@ public class TicketBuilder implements PrintCommand{
 
         String[] codeArray = style.split("");
 
+        List<Map.Entry<StyleFlag, String>> flagEntries = new ArrayList<>();
         for (String code : codeArray) {
-            StyleFlag flag = StyleFlag.fromCode(code);
-            flag.apply(escpos, commands, code);
-            commands.add(() -> escpos.setStyle(new Style())); // reset style
+            flagEntries.add(Map.entry(StyleFlag.fromCode(code), code));
         }
-        this.commands.add(() -> escpos.writeLF("TODO NEXT: allow for user input"));
+
+        flagEntries.sort(Comparator.comparingInt(e -> e.getKey().order));
+
+        for (Map.Entry<StyleFlag, String> entry : flagEntries) {
+            entry.getKey().apply(escpos, commands, entry.getValue());
+            this.commands.add(() -> escpos.setStyle(new Style())); // reset style
+        }
+
+        this.commands.add(() -> escpos.writeLF(WordUtils.wrap(message, 48)));
         this.commands.add(() -> escpos.feed(5));
         addTimestamp();
         this.commands.add(escpos::close);
