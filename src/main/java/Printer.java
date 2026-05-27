@@ -8,10 +8,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class Printer {
+    // Executes all queued commands in the given TicketBuilder
     public void print (TicketBuilder ticket) throws IOException{
         ticket.execute();
     }
 
+    // Prints a right-aligned timestamp and cuts the paper — used for testing the printer connection
     public void testPrint(EscPos escpos) throws IOException {
         LocalDateTime currentTime = LocalDateTime.now();
         DateTimeFormatter formatedTime = DateTimeFormatter.ofPattern("MM-dd-yyyy hh:mm:ss a");
