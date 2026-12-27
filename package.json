@@ -1,0 +1,23 @@
+{
+  "name": "receipt-printer-task-manager",
+  "version": "1.0.0",
+  "description": "CLI that builds and prints task tickets to an ESC/POS receipt printer",
+  "bin": {
+    "receipt-printer-task-manager": "dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "dev": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "escpos": "^3.0.0-alpha.6",
+    "word-wrap": "^1.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

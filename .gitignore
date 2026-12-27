@@ -1,6 +1,4 @@
-target/
-*.class
-*.jar
+node_modules/
+dist/
 .idea/
 *.iml
-dependency-reduced-pom.xml
